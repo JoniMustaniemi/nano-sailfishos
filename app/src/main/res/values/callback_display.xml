@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Commodore Callback 8020 inner display: 480 x 640 px portrait -->
+<resources>
+    <integer name="callback_inner_width_px">480</integer>
+    <integer name="callback_inner_height_px">640</integer>
+</resources>

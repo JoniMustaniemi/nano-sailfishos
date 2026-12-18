@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nano.sailfish.di.LocalNanoViewModelFactory
 import com.nano.sailfish.domain.model.ToolCommand
+import com.nano.sailfish.ui.layout.LocalCompactLayout
+import com.nano.sailfish.ui.layout.NanoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +36,7 @@ fun CommandsScreen(
     viewModel: CommandsViewModel = viewModel(factory = LocalNanoViewModelFactory.current),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val compact = LocalCompactLayout.current
 
     LaunchedEffect(state.connection.connectionVerified) {
         if (state.connection.connectionVerified && state.groupedCommands.isEmpty()) {
@@ -53,23 +57,26 @@ fun CommandsScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Pull down to load quick commands from Nano Core.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(24.dp),
+                            text = "Pull down to load quick commands from Nano.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(NanoSpacing.screenHorizontal),
                         )
                     }
                 }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         state.groupedCommands.forEach { (category, commands) ->
                             item(key = "cat-$category") {
                                 Text(
                                     text = category,
                                     style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(
+                                        horizontal = NanoSpacing.screenHorizontal,
+                                        vertical = if (compact) 4.dp else 8.dp,
+                                    ),
                                 )
                                 HorizontalDivider()
                             }
@@ -90,7 +97,7 @@ fun CommandsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    .padding(NanoSpacing.chatComposer),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
@@ -101,14 +108,19 @@ fun CommandsScreen(
             Text(
                 text = state.statusMessage,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                maxLines = 2,
+                modifier = Modifier.padding(horizontal = NanoSpacing.screenHorizontal, vertical = 2.dp),
             )
         }
         if (state.lastResultPreview.isNotBlank()) {
             Text(
                 text = state.lastResultPreview,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                maxLines = if (compact) 4 else 6,
+                modifier = Modifier.padding(
+                    horizontal = NanoSpacing.screenHorizontal,
+                    vertical = NanoSpacing.chatComposer,
+                ),
             )
         }
     }
@@ -120,14 +132,24 @@ private fun CommandRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val compact = LocalCompactLayout.current
     ListItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick),
-        headlineContent = { Text(command.label, style = MaterialTheme.typography.bodyLarge) },
+        headlineContent = {
+            Text(
+                command.label,
+                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+            )
+        },
         supportingContent = {
             val detail = command.description.ifBlank { command.message }
-            Text(detail, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+            if (!compact && detail.isNotBlank()) {
+                Text(detail, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+            }
         },
+        colors = ListItemDefaults.colors(),
     )
 }

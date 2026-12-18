@@ -22,6 +22,7 @@ class NanoViewModelFactory(
                 ChatViewModel(
                     container.settingsRepository,
                     container.sendAgentMessage,
+                    container.chatRepository,
                 ) as T
             modelClass.isAssignableFrom(CommandsViewModel::class.java) ->
                 CommandsViewModel(

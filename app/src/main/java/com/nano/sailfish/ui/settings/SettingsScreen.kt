@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,34 +23,45 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nano.sailfish.di.LocalNanoViewModelFactory
+import com.nano.sailfish.ui.layout.LocalCompactLayout
+import com.nano.sailfish.ui.layout.NanoSpacing
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = LocalNanoViewModelFactory.current),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val compact = LocalCompactLayout.current
+    val fieldSpacing = if (compact) 8.dp else 12.dp
+    val titleStyle = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
+    val sectionTitleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(
+                horizontal = NanoSpacing.screenHorizontal,
+                vertical = NanoSpacing.screenVertical,
+            ),
+        verticalArrangement = Arrangement.spacedBy(fieldSpacing),
     ) {
-        Text(text = "Connection", style = MaterialTheme.typography.titleLarge)
+        Text(text = "Connection", style = titleStyle)
         Text(
-            text = "Point at your Nano Core API (Pi). Use the same API_KEY as in nano-core .env.",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Point at your Nano Core API on the Pi. Use the same API_KEY as in nano-core .env.",
+            style = MaterialTheme.typography.bodySmall,
         )
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.apiBaseUrl,
             onValueChange = viewModel::onApiUrlChange,
             label = { Text("API URL") },
-            placeholder = { Text("https://nano.example.com or http://192.168.1.10:8080") },
+            placeholder = { Text("http://192.168.1.10:8080") },
             singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             enabled = !state.isBusy,
+            colors = TextFieldDefaults.colors(),
         )
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
@@ -57,9 +69,11 @@ fun SettingsScreen(
             onValueChange = viewModel::onApiKeyChange,
             label = { Text("API key") },
             singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             enabled = !state.isBusy,
+            colors = TextFieldDefaults.colors(),
         )
         Button(
             onClick = viewModel::testAndSave,
@@ -78,8 +92,8 @@ fun SettingsScreen(
 
         Text(
             text = "On this phone",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 8.dp),
+            style = sectionTitleStyle,
+            modifier = Modifier.padding(top = if (compact) 4.dp else 8.dp),
         )
         OutlinedButton(
             onClick = viewModel::clearLocalChatHistory,
@@ -89,14 +103,14 @@ fun SettingsScreen(
             Text("Clear local chat history")
         }
         Text(
-            text = "Removes messages stored on the Callback only. Nano on the Pi keeps its own history.",
+            text = "Removes messages on the Callback only. Nano on the Pi keeps its own history.",
             style = MaterialTheme.typography.bodySmall,
         )
 
         if (state.statusMessage.isNotBlank()) {
             Text(
                 text = state.statusMessage,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
