@@ -44,10 +44,19 @@ class SettingsViewModel(
     }
 
     fun testAndSave() {
-        val url = _uiState.value.apiBaseUrl
-        val key = _uiState.value.apiKey
-        if (UrlNormalizer.normalizeApiBaseUrl(url) == null) {
-            _uiState.update { it.copy(statusMessage = "Enter a valid http:// or https:// API URL.") }
+        val url = _uiState.value.apiBaseUrl.trim()
+        val key = _uiState.value.apiKey.trim()
+        _uiState.update { it.copy(apiBaseUrl = url, apiKey = key) }
+        val normalized = UrlNormalizer.normalizeApiBaseUrl(url)
+        if (normalized == null) {
+            _uiState.update { it.copy(statusMessage = "Enter the Pi address, e.g. 192.168.1.10:8080") }
+            return
+        }
+        val host = runCatching { java.net.URL(normalized).host?.lowercase() }.getOrNull()
+        if (host == "localhost" || host == "127.0.0.1") {
+            _uiState.update {
+                it.copy(statusMessage = "localhost only works on the Pi PC. Use the Pi Wi‑Fi IP from hostname -I.")
+            }
             return
         }
         if (key.isBlank()) {

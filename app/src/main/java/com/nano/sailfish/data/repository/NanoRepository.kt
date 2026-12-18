@@ -25,11 +25,14 @@ class NanoRepository(
         if (apiKey.isBlank()) {
             throw NanoApiException.NotConfigured("Enter the API key from nano-core .env.")
         }
-        val client = NanoClient(normalized, apiKey)
+        val client = NanoClient(
+            normalized,
+            apiKey,
+            connectTimeoutMs = NanoClient.PROBE_CONNECT_TIMEOUT_MS,
+            requestTimeoutMs = NanoClient.PROBE_REQUEST_TIMEOUT_MS,
+        )
         try {
-            if (!client.healthCheck()) {
-                throw NanoApiException.Network("Health check failed. Is Nano running?")
-            }
+            client.healthCheck()
             client.wake()
         } finally {
             client.close()

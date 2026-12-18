@@ -22,6 +22,8 @@ import java.io.IOException
 class NanoClient(
     baseUrl: String,
     private val apiKey: String,
+    connectTimeoutMs: Long = CONNECT_TIMEOUT_MS,
+    requestTimeoutMs: Long = REQUEST_TIMEOUT_MS,
 ) {
     private val base = baseUrl.removeSuffix("/")
 
@@ -35,16 +37,22 @@ class NanoClient(
             json(json)
         }
         install(HttpTimeout) {
-            requestTimeoutMillis = REQUEST_TIMEOUT_MS
-            connectTimeoutMillis = CONNECT_TIMEOUT_MS
-            socketTimeoutMillis = REQUEST_TIMEOUT_MS
+            requestTimeoutMillis = requestTimeoutMs
+            connectTimeoutMillis = connectTimeoutMs
+            socketTimeoutMillis = requestTimeoutMs
         }
     }
 
-    suspend fun healthCheck(): Boolean {
-        return try {
+    suspend fun healthCheck() {
+        try {
             val response = http.get("$base/api/health")
-            response.status == HttpStatusCode.OK
+            if (response.status != HttpStatusCode.OK) {
+                throw NanoApiException.Network(
+                    "Health check failed (HTTP ${response.status.value}). Is Nano running?",
+                )
+            }
+        } catch (e: NanoApiException) {
+            throw e
         } catch (_: IOException) {
             throw NanoApiException.Network()
         }
@@ -124,6 +132,8 @@ class NanoClient(
     companion object {
         private const val CONNECT_TIMEOUT_MS = 30_000L
         private const val REQUEST_TIMEOUT_MS = 120_000L
+        const val PROBE_CONNECT_TIMEOUT_MS = 12_000L
+        const val PROBE_REQUEST_TIMEOUT_MS = 20_000L
 
         fun fromSettings(apiBaseUrl: String, apiKey: String): NanoClient? {
             val base = UrlNormalizer.normalizeApiBaseUrl(apiBaseUrl) ?: return null

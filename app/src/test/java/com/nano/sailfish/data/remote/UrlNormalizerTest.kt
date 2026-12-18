@@ -12,7 +12,7 @@ class UrlNormalizerTest {
 
     @Test
     fun normalize_rejectsMissingScheme() {
-        assertNull(UrlNormalizer.normalizeApiBaseUrl("192.168.1.5:8080"))
+        assertEquals("http://192.168.1.5:8080", UrlNormalizer.normalizeApiBaseUrl("192.168.1.5:8080"))
     }
 
     @Test

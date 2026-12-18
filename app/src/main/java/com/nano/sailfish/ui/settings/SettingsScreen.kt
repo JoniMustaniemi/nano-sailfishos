@@ -48,7 +48,7 @@ fun SettingsScreen(
     ) {
         Text(text = "Connection", style = titleStyle)
         Text(
-            text = "Point at your Nano Core API on the Pi. Use the same API_KEY as in nano-core .env.",
+            text = "Nano on your Pi. Enter where the phone can reach it (not localhost). API key matches nano-core .env.",
             style = MaterialTheme.typography.bodySmall,
         )
         OutlinedTextField(
@@ -56,7 +56,7 @@ fun SettingsScreen(
             value = state.apiBaseUrl,
             onValueChange = viewModel::onApiUrlChange,
             label = { Text("API URL") },
-            placeholder = { Text("http://192.168.1.10:8080") },
+            placeholder = { Text("192.168.1.10:8080") },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -82,6 +82,28 @@ fun SettingsScreen(
         ) {
             Text(if (state.isBusy) "Testing…" else "Test & save")
         }
+        if (state.statusMessage.isNotBlank()) {
+            val informational = state.statusMessage.contains("cleared", ignoreCase = true)
+            val statusColor = when {
+                state.isBusy -> MaterialTheme.colorScheme.onSurfaceVariant
+                state.statusMessage.startsWith("Connected") || informational ->
+                    MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.error
+            }
+            Text(
+                text = state.statusMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = statusColor,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (state.savedSettings.connectionVerified) {
+            Text(
+                text = "Saved: ${state.savedSettings.apiBaseUrl}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         OutlinedButton(
             onClick = viewModel::clearConnection,
             enabled = !state.isBusy,
@@ -106,19 +128,5 @@ fun SettingsScreen(
             text = "Removes messages on the Callback only. Nano on the Pi keeps its own history.",
             style = MaterialTheme.typography.bodySmall,
         )
-
-        if (state.statusMessage.isNotBlank()) {
-            Text(
-                text = state.statusMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        if (state.savedSettings.connectionVerified) {
-            Text(
-                text = "Saved: ${state.savedSettings.apiBaseUrl}",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
     }
 }

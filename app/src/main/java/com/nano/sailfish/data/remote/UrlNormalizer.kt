@@ -6,15 +6,16 @@ object UrlNormalizer {
         if (trimmed.isEmpty()) {
             return null
         }
-        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-            return null
+        val withScheme = when {
+            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+            else -> "http://$trimmed"
         }
         return try {
-            val url = java.net.URL(trimmed)
+            val url = java.net.URL(withScheme)
             if (url.host.isNullOrBlank()) {
                 null
             } else {
-                trimmed
+                withScheme
             }
         } catch (_: Exception) {
             null
