@@ -1,0 +1,1 @@
+# nano-sailfishOS — release minify disabled in v1
