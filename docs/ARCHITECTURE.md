@@ -1,96 +1,37 @@
 # Architecture
 
-Nano SailfishOS is a single-module Android app with **explicit layers** so features can grow (voice, status, notifications) without tangling UI and HTTP.
+Single Android app module. Code is split so screens stay simple and Pi traffic stays in one place.
 
 ## Layers
 
-```mermaid
-flowchart TB
-    subgraph presentation [Presentation]
-        UI[Compose screens]
-        VM[ViewModels]
-    end
-    subgraph domain [Domain]
-        Models[Models]
-        UC[Use cases]
-    end
-    subgraph data [Data]
-        Repo[Repositories]
-        Remote[Nano remote API]
-        Local[Room]
-    end
-    UI --> VM
-    VM --> UC
-    VM --> Repo
-    UC --> Repo
-    Repo --> Remote
-    Repo --> Local
-```
+| Layer | Where | Role |
+|-------|--------|------|
+| UI | `ui/` | Screens, ViewModels, navigation |
+| Domain | `domain/` | Models and use cases |
+| Data | `data/` | Room, HTTP client, repositories |
+| Wiring | `di/` | `NanoAppContainer`, ViewModel factory |
 
-| Layer | Package | Responsibility |
-|-------|---------|----------------|
-| **Presentation** | `ui.*` | Compose UI, ViewModels, navigation. No Ktor, no Room. |
-| **Domain** | `domain.*` | App models, use-case orchestration. No Android SDK. |
-| **Data** | `data.*` | Repositories, Ktor client, DTOs, Room, encrypted prefs. |
-| **DI** | `di.*` | `NanoAppContainer` wires dependencies; ViewModel factory. |
+UI and use cases talk to repositories. Only `NanoRepository` talks to `NanoClient` on the Pi.
 
-## Package map
+## Folders
 
 ```
-com.nano.sailfish/
-├── MainActivity.kt / NanoSailfishApp.kt
-├── di/                    Application graph
-├── domain/
-│   ├── model/             ConnectionSettings, ToolCommand, MessageRole
-│   └── usecase/           SendAgentMessage, ProbeConnection, LoadToolCommands
-├── data/
-│   ├── local/             Room database, entities, DAO
-│   ├── remote/            NanoClient, DTOs, errors, URL normalization
-│   └── repository/        Settings, Chat, Nano (remote gateway)
-└── ui/
-    ├── navigation/        NavHost, destinations
-    ├── chat/              Chat feature
-    ├── commands/          Quick commands feature
-    ├── settings/          Connection feature
-    ├── components/        Shared Compose widgets
-    └── theme/
+di/
+domain/model/          domain/usecase/
+data/local/            data/remote/            data/repository/
+ui/navigation/         ui/chat/  ui/commands/  ui/settings/  ui/components/
 ```
 
-## Data flow examples
+## Usual paths
 
-### Chat message
+**Chat:** `ChatViewModel` → `SendAgentMessageUseCase` → `ChatRepository` + `NanoRepository`
 
-1. `ChatViewModel` calls `SendAgentMessageUseCase`.
-2. Use case appends user row via `ChatRepository`, calls `NanoRepository.sendChat`, appends assistant row.
-3. `NanoRepository` opens `NanoClient` from saved settings (Bearer auth, 120s timeout).
+**Settings test:** `SettingsViewModel` → `ProbeConnectionUseCase` → `NanoRepository` + `SettingsRepository`
 
-### Connection test
+**New feature:** extend `NanoClient` / `NanoRepository` if needed, add a use case when logic spans repos, add `ui/<name>/`, register in `NanoAppContainer` and `NanoNavHost`.
 
-1. `SettingsViewModel` calls `ProbeConnectionUseCase` with draft URL/key.
-2. Use case runs health + wake; on success `SettingsRepository.save(verified = true)`.
+Do not call `NanoClient` from Composables or ViewModels.
 
-## Adding a feature
+## Tests
 
-1. **API** — extend `NanoClient` + DTOs in `data.remote`; expose via `NanoRepository`.
-2. **Domain** — add models or a use case if multiple repositories are involved.
-3. **UI** — new package under `ui.<feature>/` with screen + ViewModel + `*UiState` data class.
-4. **DI** — register constructor deps in `NanoAppContainer` and `NanoViewModelFactory`.
-5. **Navigation** — add route in `ui.navigation.NanoNavHost`.
-
-Do **not** call `NanoClient` from ViewModels or Composables.
-
-## Testing strategy
-
-| Target | Location |
-|--------|----------|
-| URL normalization, DTO → domain mapping | `app/src/test/.../data/remote` or `domain` |
-| Use cases | `app/src/test/.../domain/usecase` with fake repositories |
-| ViewModels | Optional; fake use cases |
-
-## Future splits (when needed)
-
-- **Gradle `:core:domain`** — if you ship a native Sailfish/QML client sharing use cases.
-- **Hilt** — replace manual `NanoAppContainer` when constructor list grows.
-- **`:feature:*` modules** — when APK size or team parallelism demands it.
-
-For the current scope, one app module + package boundaries is the right balance.
+Unit tests under `app/src/test/` for URL normalization and DTO mapping. Use fakes for repositories when testing use cases.
